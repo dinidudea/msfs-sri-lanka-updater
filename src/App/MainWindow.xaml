@@ -1,0 +1,262 @@
+<Window x:Class="SriLankaScenery.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sri Lanka MSFS Scenery Installer &amp; Auto-Updater"
+        Width="860"
+        Height="740"
+        MinWidth="740"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Icon="Assets/app.ico">
+
+    <Grid Margin="20,16,20,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="130"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                <Image Source="Assets/app.ico" Width="40" Height="40" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Sri Lanka MSFS Scenery Installer"
+                               FontSize="20" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock x:Name="SubtitleText"
+                               Text="Native Windows Installer &amp; Auto-Updater  |  MSFS 2020 &amp; MSFS 2024"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondary}"/>
+                </StackPanel>
+            </StackPanel>
+            <TextBlock x:Name="VersionBadge"
+                       DockPanel.Dock="Right"
+                       VerticalAlignment="Center"
+                       Text="v0.3.0"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondary}"/>
+        </DockPanel>
+
+        <!-- Simulator Target Folders Card -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource CardBg}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,12"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="Simulator Target Community Folders"
+                               FontWeight="SemiBold" FontSize="13.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <Button DockPanel.Dock="Right"
+                            Content="+ Add Custom Folder"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Click="AddCustomFolder_Click"/>
+                </DockPanel>
+
+                <ItemsControl x:Name="TargetsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource CardSubtleBg}"
+                                    BorderBrush="{DynamicResource CardBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10,7"
+                                    Margin="0,0,0,5">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Content="Remove"
+                                            Tag="{Binding CommunityPath}"
+                                            Click="RemoveCustomFolder_Click"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="8,3"
+                                            FontSize="11.5"
+                                            Visibility="{Binding IsCustom, Converter={StaticResource BoolToVis}}"/>
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              Foreground="{DynamicResource TextPrimary}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="  —  " Foreground="{DynamicResource TextSecondary}" FontSize="12"/>
+                                            <TextBlock Text="{Binding CommunityPath}" Foreground="{DynamicResource TextSecondary}" FontSize="12"/>
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="NoSimsHint"
+                           Text="No MSFS installation auto-detected. Click '+ Add Custom Folder' to pick your Community or Addons Linker folder."
+                           Foreground="{DynamicResource TextSecondary}"
+                           FontSize="12"
+                           Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Dynamic Scenery Assets Catalog Card -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource CardBg}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,12"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <TextBlock Text="Available Scenery Packs &amp; Assets"
+                               FontWeight="SemiBold" FontSize="13.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="RefreshBtn" Content="Refresh List" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Click="RefreshCatalog_Click"/>
+                        <Button x:Name="TickAllBtn" Content="Tick All" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Click="TickAll_Click"/>
+                        <Button x:Name="UntickAllBtn" Content="Untick All" Style="{StaticResource SecondaryButtonStyle}" Click="UntickAll_Click"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                    <ItemsControl x:Name="AssetsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource CardSubtleBg}"
+                                        BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="12,10"
+                                        Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <CheckBox Grid.Column="0"
+                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  VerticalAlignment="Top"
+                                                  Margin="0,3,10,0"/>
+
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="13.5"
+                                                       Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="{Binding MetaText}"
+                                                       FontSize="11.5"
+                                                       Margin="0,2,0,4"
+                                                       Foreground="{DynamicResource TextSecondary}"/>
+                                            <TextBlock Text="{Binding Description}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondary}"/>
+                                        </StackPanel>
+
+                                        <Border Grid.Column="2"
+                                                Background="{Binding StatusBg}"
+                                                CornerRadius="12"
+                                                Padding="10,4"
+                                                VerticalAlignment="Top"
+                                                Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding StatusText}"
+                                                       Foreground="{Binding StatusFg}"
+                                                       FontSize="11.5"
+                                                       FontWeight="SemiBold"/>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- Automation & Windows Integration Card -->
+        <Border Grid.Row="3"
+                Background="{DynamicResource CardBg}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10"
+                Margin="0,0,0,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        x:Name="StartMenuBtn"
+                        Content="Install App to Start Menu"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        VerticalAlignment="Center"
+                        Click="InstallStartMenu_Click"/>
+                <StackPanel>
+                    <CheckBox x:Name="StartOnBootCheck"
+                              Content="Start on Windows boot (silently checks catalog &amp; shows tray notification for new assets/updates)"
+                              Foreground="{DynamicResource TextPrimary}"
+                              FontSize="12.5"
+                              Margin="0,0,0,5"
+                              Checked="StartOnBoot_Changed"
+                              Unchecked="StartOnBoot_Changed"/>
+                    <CheckBox x:Name="AutoInstallCheck"
+                              Content="Automatically install updates for already-installed packs at boot"
+                              Foreground="{DynamicResource TextSecondary}"
+                              FontSize="12"
+                              Checked="AutoInstall_Changed"
+                              Unchecked="AutoInstall_Changed"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Action Bar & Progress -->
+        <DockPanel Grid.Row="4" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="UninstallBtn"
+                        Content="Uninstall Selected"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0"
+                        Click="UninstallSelected_Click"/>
+                <Button x:Name="InstallBtn"
+                        Content="Install / Update Ticked"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="InstallTicked_Click"/>
+            </StackPanel>
+
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <ProgressBar x:Name="OpProgress" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,5"/>
+                <TextBlock x:Name="StatusLine"
+                           Text="Ready. Checking catalog..."
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondary}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Activity Log -->
+        <Border Grid.Row="5"
+                Background="{DynamicResource LogBg}"
+                CornerRadius="6"
+                Padding="10,8">
+            <TextBox x:Name="LogBox"
+                     IsReadOnly="True"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto"
+                     Background="Transparent"
+                     Foreground="{DynamicResource LogFg}"
+                     BorderThickness="0"
+                     FontFamily="Consolas"
+                     FontSize="11.5"
+                     TextWrapping="Wrap"/>
+        </Border>
+    </Grid>
+</Window>

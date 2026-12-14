@@ -3,54 +3,62 @@ name: Test & Build Updater Executable
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  test:
+  build-windows-exe:
     runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore SriLankaSceneryInstaller.sln
 
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+        run: dotnet test SriLankaSceneryInstaller.sln -c Release --no-restore --verbosity normal
 
-      - name: Smoke check CLI
-        run: python main.py --version
-
-  build-release:
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install PyInstaller
-        run: pip install pyinstaller
-
-      - name: Build standalone Windows installer executable
-        run: pyinstaller --onefile --windowed --paths src --name SriLankaSceneryInstaller main.py
+      - name: Publish standalone Windows native WPF executable
+        run: >
+          dotnet publish src/App/SriLankaSceneryInstaller.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o dist
 
       - name: Smoke test compiled EXE
         shell: pwsh
         run: |
           $p = Start-Process -FilePath ".\dist\SriLankaSceneryInstaller.exe" -ArgumentList "--self-test", "smoke.json" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "EXE exited with $($p.ExitCode)" }
-          Get-Content smoke.json
           if (-not (Test-Path smoke.json)) { throw "smoke.json missing" }
+          Get-Content smoke.json
+          Remove-Item smoke.json -Force
+
+      - name: Upload installer EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SriLankaSceneryInstaller-windows-x64
+          path: dist/SriLankaSceneryInstaller.exe
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/SriLankaSceneryInstaller.exe
+          generate_release_notes: true

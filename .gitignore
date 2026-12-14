@@ -1,11 +1,16 @@
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.venv/
-venv/
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
 dist/
+smoke.json
+*.log
+
+# Legacy / temp
+__pycache__/
+*.pyc
 build/
-*.spec
-.DS_Store
-Thumbs.db
+.pytest_cache/
