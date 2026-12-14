@@ -45,7 +45,8 @@ jobs:
       - name: Smoke test compiled EXE
         shell: pwsh
         run: |
-          .\dist\SriLankaSceneryInstaller.exe --self-test smoke.json
+          $p = Start-Process -FilePath ".\dist\SriLankaSceneryInstaller.exe" -ArgumentList "--self-test", "smoke.json" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "EXE exited with $($p.ExitCode)" }
           Get-Content smoke.json
           if (-not (Test-Path smoke.json)) { throw "smoke.json missing" }
 
