@@ -15,6 +15,10 @@ permissions:
 jobs:
   build-windows-exe:
     runs-on: windows-latest
+    env:
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      HAS_AZURE_SIGNING: ${{ vars.AZURE_SIGNING_ENDPOINT != '' }}
+      HAS_PFX_CERT: ${{ secrets.CODESIGN_PFX_BASE64 != '' }}
 
     steps:
       - name: Checkout repository
@@ -60,7 +64,7 @@ jobs:
 
       # Option A: SignPath Foundation (Free for OSS)
       - name: Submit signing request (SignPath Foundation)
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -72,7 +76,7 @@ jobs:
           output-artifact-directory: dist-signed
 
       - name: Verify SignPath signed binary
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH == 'true'
         shell: pwsh
         run: |
           $signed = Get-ChildItem -Path "dist-signed" -Filter "SriLankaSceneryInstaller.exe" -Recurse | Select-Object -First 1
@@ -91,7 +95,7 @@ jobs:
 
       # Option B: Microsoft Artifact Signing (Azure Trusted Signing)
       - name: Azure Login for Artifact Signing
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH != 'true' && env.HAS_AZURE_SIGNING == 'true'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -99,7 +103,7 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Sign binary with Microsoft Artifact Signing
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH != 'true' && env.HAS_AZURE_SIGNING == 'true'
         uses: azure/artifact-signing-action@v1
         with:
           endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
@@ -112,7 +116,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Verify Microsoft Artifact Signing signature
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH != 'true' && env.HAS_AZURE_SIGNING == 'true'
         shell: pwsh
         run: |
           $sig = Get-AuthenticodeSignature "dist\SriLankaSceneryInstaller.exe"
@@ -121,7 +125,7 @@ jobs:
 
       # Option C: Commercial PFX certificate via signtool.exe
       - name: Sign binary with PFX certificate
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT == '' && secrets.CODESIGN_PFX_BASE64 != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_SIGNPATH != 'true' && env.HAS_AZURE_SIGNING != 'true' && env.HAS_PFX_CERT == 'true'
         shell: pwsh
         env:
           PFX_B64: ${{ secrets.CODESIGN_PFX_BASE64 }}
