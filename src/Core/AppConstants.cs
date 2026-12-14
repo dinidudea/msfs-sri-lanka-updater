@@ -33,7 +33,7 @@ public static class AppConstants
                 var plusIdx = info.IndexOf('+');
                 return plusIdx >= 0 ? info[..plusIdx] : info;
             }
-            return "0.3.0";
+            return "0.3.1";
         }
     }
 

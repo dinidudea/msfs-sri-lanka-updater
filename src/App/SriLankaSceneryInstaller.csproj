@@ -9,7 +9,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>SriLankaScenery.App</RootNamespace>
     <AssemblyName>SriLankaSceneryInstaller</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <AssemblyTitle>Sri Lanka MSFS Scenery Installer &amp; Auto-Updater</AssemblyTitle>
     <Product>Sri Lanka MSFS Scenery Installer</Product>
     <Company>Dinidu De Alwis</Company>

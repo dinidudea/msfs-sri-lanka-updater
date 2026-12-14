@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-windows-exe:
@@ -50,15 +51,138 @@ jobs:
           Get-Content smoke.json
           Remove-Item smoke.json -Force
 
-      - name: Upload installer EXE artifact
+      - name: Upload unsigned installer artifact for signing
+        id: upload-unsigned-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SriLankaSceneryInstaller-unsigned-win-x64
+          path: dist/SriLankaSceneryInstaller.exe
+
+      # Option A: SignPath Foundation (Free for OSS)
+      - name: Submit signing request (SignPath Foundation)
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'msfs-sri-lanka-updater' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist-signed
+
+      - name: Verify SignPath signed binary
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path "dist-signed" -Filter "SriLankaSceneryInstaller.exe" -Recurse | Select-Object -First 1
+          if (-not $signed) {
+            $zip = Get-ChildItem -Path "dist-signed" -Filter "*.zip" -Recurse | Select-Object -First 1
+            if ($zip) {
+              Expand-Archive -Path $zip.FullName -DestinationPath "dist-signed\unzipped" -Force
+              $signed = Get-ChildItem -Path "dist-signed\unzipped" -Filter "SriLankaSceneryInstaller.exe" -Recurse | Select-Object -First 1
+            }
+          }
+          if (-not $signed) { throw "Signed SriLankaSceneryInstaller.exe not found in dist-signed" }
+          Copy-Item -Path $signed.FullName -Destination "dist\SriLankaSceneryInstaller.exe" -Force
+          $sig = Get-AuthenticodeSignature "dist\SriLankaSceneryInstaller.exe"
+          if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($sig.Status)" }
+          Write-Host "Verified SignPath signature: $($sig.SignerCertificate.Subject)"
+
+      # Option B: Microsoft Artifact Signing (Azure Trusted Signing)
+      - name: Azure Login for Artifact Signing
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign binary with Microsoft Artifact Signing
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        uses: azure/artifact-signing-action@v1
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify Microsoft Artifact Signing signature
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT != ''
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature "dist\SriLankaSceneryInstaller.exe"
+          if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($sig.Status)" }
+          Write-Host "Verified Azure Artifact Signing signature: $($sig.SignerCertificate.Subject)"
+
+      # Option C: Commercial PFX certificate via signtool.exe
+      - name: Sign binary with PFX certificate
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN == '' && vars.AZURE_SIGNING_ENDPOINT == '' && secrets.CODESIGN_PFX_BASE64 != ''
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw "signtool.exe not found on runner" }
+            & $signtool sign /f $pfxPath /p $env:PFX_PASS /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "dist\SriLankaSceneryInstaller.exe"
+            if ($LASTEXITCODE -ne 0) { throw "signtool exited with $LASTEXITCODE" }
+            $sig = Get-AuthenticodeSignature "dist\SriLankaSceneryInstaller.exe"
+            if ($sig.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($sig.Status)" }
+            Write-Host "Verified PFX signature: $($sig.SignerCertificate.Subject)"
+          } finally {
+            if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+          }
+
+      - name: Generate SHA-256 checksum and release notes
+        shell: pwsh
+        run: |
+          $exe = "dist\SriLankaSceneryInstaller.exe"
+          $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SriLankaSceneryInstaller.exe" | Set-Content -Path "dist\SriLankaSceneryInstaller.exe.sha256" -Encoding ASCII
+          $sig = Get-AuthenticodeSignature -FilePath $exe
+          if ($sig.Status -eq 'Valid') {
+            $sigLine = "**Authenticode Status:** Signed by ``$($sig.SignerCertificate.Subject)``"
+          } else {
+            $sigLine = "**Authenticode Status:** Unsigned (open-source CI build pending certificate setup — if Windows SmartScreen prompts, click **More info -> Run anyway**)"
+          }
+          @(
+            "### Download & Verification"
+            ""
+            "- **SHA-256:** ``$hash``"
+            "- $sigLine"
+            "- **Code Signing Policy:** [CODE_SIGNING_POLICY.md](https://github.com/dinidudea/msfs-sri-lanka-updater/blob/main/CODE_SIGNING_POLICY.md)"
+            ""
+            "Verify checksum locally in PowerShell:"
+            "``````powershell"
+            "(Get-FileHash .\SriLankaSceneryInstaller.exe -Algorithm SHA256).Hash.ToLower()"
+            "``````"
+            ""
+          ) | Set-Content -Path "release-notes.md" -Encoding UTF8
+
+      - name: Upload final installer EXE and checksum artifact
         uses: actions/upload-artifact@v4
         with:
           name: SriLankaSceneryInstaller-windows-x64
-          path: dist/SriLankaSceneryInstaller.exe
+          path: |
+            dist/SriLankaSceneryInstaller.exe
+            dist/SriLankaSceneryInstaller.exe.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/SriLankaSceneryInstaller.exe
+          files: |
+            dist/SriLankaSceneryInstaller.exe
+            dist/SriLankaSceneryInstaller.exe.sha256
+          body_path: release-notes.md
           generate_release_notes: true

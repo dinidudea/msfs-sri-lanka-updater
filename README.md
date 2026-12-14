@@ -15,6 +15,26 @@ A native **Windows 11/10 (.NET 8 WPF)** desktop application (`SriLankaSceneryIns
 
 Download the latest `SriLankaSceneryInstaller.exe` from [GitHub Releases](https://github.com/dinidudea/msfs-sri-lanka-updater/releases) and double-click it.
 
+### Windows SmartScreen Notice & Checksum Verification
+
+While open-source Authenticode signing / SmartScreen reputation is building, Windows or your browser may show an **Unknown Publisher** / **Windows protected your PC** prompt when you run a newly released `.exe`:
+
+1. Click **More info**.
+2. Click **Run anyway**.
+
+*(This app is 100% open source and built reproducibly in GitHub Actions directly from this repository.)*
+
+To verify your download against the published SHA-256 checksum (`SriLankaSceneryInstaller.exe.sha256` on the same release page):
+
+```powershell
+Get-FileHash .\SriLankaSceneryInstaller.exe -Algorithm SHA256
+Get-Content .\SriLankaSceneryInstaller.exe.sha256
+```
+
+## Code Signing
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation. See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) and [docs/SIGNING_SETUP.md](docs/SIGNING_SETUP.md).
+
 ### CLI Modes
 
 ```powershell

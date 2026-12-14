@@ -6,6 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>SriLankaScenery.Core</RootNamespace>
     <AssemblyName>SriLankaScenery.Core</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>
