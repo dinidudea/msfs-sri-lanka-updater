@@ -17,7 +17,8 @@ Browse the full location gallery with coordinates and release notes at **[msfs-s
 
 | # | Location | Version | Size | Grid Cells | Sim Compatibility | Highlights |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **[Barberyn Island (Beruwala Lighthouse)](https://github.com/dinidudea/msfs-sri-lanka-scenery/blob/main/LOCATIONS.md#1-barberyn-island-beruwala-lighthouse)** | `v0` | ~20.9 MB | `LK_R068_C135`, `LK_R068_C136` | MSFS 2020, MSFS 2024 | 34 m Barberyn Island Lighthouse (`Fl W 20s` beacon), 7 colonial/landing buildings, stone jetty, vegetation & terrain polygons, and ZL20 aerial imagery |
+| 1 | **[Barberyn Island (Beruwala Lighthouse)](https://github.com/dinidudea/msfs-sri-lanka-scenery/blob/main/LOCATIONS.md#1-barberyn-island-beruwala-lighthouse)** | `v1` | ~50.6 MB (combined pack) | `LK_R068_C135`, `LK_R068_C136` | MSFS 2020, MSFS 2024 | 34 m Barberyn Island Lighthouse (5+ nm rotating `Fl W 20s` beacon), 7 colonial/landing buildings, stone jetty, `Palm_Tree` tropical foliage, & ZL20 aerial |
+| 2 | **[Ruwanweli Maha Seya (Anuradhapura)](https://github.com/dinidudea/msfs-sri-lanka-scenery/blob/main/LOCATIONS.md#2-ruwanweli-maha-seya-anuradhapura)** | `v1` | ~50.6 MB (combined pack) | `LK_R277_C183`, `LK_R276_C183` | MSFS 2020, MSFS 2024 | Canonical *Bubbulakara* 103 m stupa, 344-elephant *Eth Paura*, 4 corner chaityas, *Dhathu Mandiraya*, *North Pond*, stock exclusions, 5+ nm night lights, & ZL20 aerial |
 
 ![Barberyn Island (Beruwala Lighthouse) in MSFS](https://raw.githubusercontent.com/dinidudea/msfs-sri-lanka-scenery/main/docs/screenshots/barberyn-island.jpg)
 *Barberyn Island (`v0`) in Microsoft Flight Simulator — installed and kept up to date automatically via `SriLankaSceneryInstaller.exe`.*
