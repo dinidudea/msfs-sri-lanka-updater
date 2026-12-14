@@ -39,10 +39,17 @@ jobs:
       - name: Install PyInstaller
         run: pip install pyinstaller
 
-      - name: Build standalone Windows executable
-        run: pyinstaller --onefile --windowed --name SriLankaSceneryUpdater main.py
+      - name: Build standalone Windows installer executable
+        run: pyinstaller --onefile --windowed --paths src --name SriLankaSceneryInstaller main.py
+
+      - name: Smoke test compiled EXE
+        shell: pwsh
+        run: |
+          .\dist\SriLankaSceneryInstaller.exe --self-test smoke.json
+          Get-Content smoke.json
+          if (-not (Test-Path smoke.json)) { throw "smoke.json missing" }
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/SriLankaSceneryUpdater.exe
+          files: dist/SriLankaSceneryInstaller.exe

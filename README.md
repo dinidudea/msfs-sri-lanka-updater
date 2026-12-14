@@ -1,33 +1,32 @@
-# Sri Lanka Scenery Auto-Updater (MSFS 2020 & MSFS 2024)
+# Sri Lanka Scenery Installer & Auto-Updater (MSFS 2020 & MSFS 2024)
 
-Free, lightweight Windows desktop & CLI auto-updater for **[Sri Lanka Detailed Scenery (`dinidudea/msfs-sri-lanka-scenery`)](https://github.com/dinidudea/msfs-sri-lanka-scenery)**.
-
----
-
-## Features
-
-- **Automatic Dual-Sim Detection:** Finds both **MSFS 2020** and **MSFS 2024** (Steam & Microsoft Store editions) via `UserCfg.opt` `InstalledPackagesPath`.
-- **Addons Linker Support:** Browse or pass any custom `Community` or Addons Linker folder.
-- **Verified Downloads:** Downloads directly from public GitHub Releases and verifies `SHA-256` checksums against `release-manifest.json`.
-- **Safe Atomic Updates:** Extracts to a staging folder (with Zip Slip path-traversal protection) before replacing `dinidu-scenery-srilanka`.
-- **Optional Background Update Checks:** Toggle a Windows Task Scheduler job to check for updates at sign-in (or run `main.py --update` anytime).
+Zero-setup Windows installer & auto-updater (`SriLankaSceneryInstaller.exe`) for **[Sri Lanka Detailed Scenery (`dinidudea/msfs-sri-lanka-scenery`)](https://github.com/dinidudea/msfs-sri-lanka-scenery)**.
 
 ---
 
-## Usage
+## For Pilots (3 Simple Steps — No Technical Setup Needed)
 
-### Desktop App (GUI)
-Run the prebuilt `SriLankaSceneryUpdater.exe` from [Releases](https://github.com/dinidudea/msfs-sri-lanka-updater/releases) or launch from source with Python 3.10+:
-```powershell
-python main.py
-```
+1. **Download:** Grab **[SriLankaSceneryInstaller.exe](https://github.com/dinidudea/msfs-sri-lanka-updater/releases/latest/download/SriLankaSceneryInstaller.exe)** from [Releases](https://github.com/dinidudea/msfs-sri-lanka-updater/releases).
+2. **Tick & Install:** Double-click `SriLankaSceneryInstaller.exe`—it automatically finds your **MSFS 2020** and **MSFS 2024** `Community` folders and pulls the live list of Sri Lanka scenery packs from GitHub. Tick the packs you want and click **Install / Update Ticked Assets**.
+3. **Optional Auto-Updates:** Tick **Start on Windows boot** to get a Windows notification whenever new Sri Lanka locations or updates are released (or optionally auto-install updates on login). You can also click **Install App & Start Menu Shortcut** so it stays in your Windows Start Menu.
 
-### Command Line (CLI)
+---
+
+## Key Features
+
+- **Dynamic Asset Catalog:** Pulls `catalog.json` live from `dinidudea/msfs-sri-lanka-scenery` so newly released Sri Lanka packs appear automatically with tick-boxes, descriptions, sizes, and update status.
+- **Dual-Sim Detection:** Finds **MSFS 2020** and **MSFS 2024** (Steam & MS Store) via `UserCfg.opt`, plus custom / MSFS Addons Linker folders.
+- **Start on Boot & Native Windows Notifications:** Registers under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no Administrator/UAC prompt needed) and notifies you via Windows tray notifications when new packs or updates arrive.
+- **Verified & Atomic Installs:** Verifies `SHA-256` checksums, blocks Zip Slip path traversal, and swaps packages atomically.
+
+---
+
+## Command Line (Optional for Power Users)
+
 ```powershell
 python main.py --check
 python main.py --update --sim both
-python main.py --update --sim 2020
-python main.py --update --community-dir "D:\MSFS_Addons\SriLanka"
+python main.py --boot-check
 python main.py --uninstall --sim 2020
 ```
 
@@ -41,4 +40,4 @@ Zero third-party runtime dependencies (pure Python standard library + Tkinter).
 python -m unittest discover -s tests -v
 ```
 
-Tagging a release (`vX.Y.Z`) triggers GitHub Actions to build and publish a standalone `SriLankaSceneryUpdater.exe`.
+Tagging a release (`vX.Y.Z`) triggers GitHub Actions to build, smoke-test, and publish `SriLankaSceneryInstaller.exe`.

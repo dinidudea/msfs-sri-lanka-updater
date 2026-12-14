@@ -1,18 +1,19 @@
-"""GitHub Releases client and streaming SHA256-verified downloader."""
+"""GitHub Releases + dynamic catalog client and streaming SHA256-verified downloader."""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import SCENERY_REPO, UPDATER_REPO
+from . import CATALOG_URL, SCENERY_REPO, UPDATER_REPO, __version__
 
-USER_AGENT = "SriLankaSceneryUpdater/0.1.0"
+USER_AGENT = f"SriLankaSceneryInstaller/{__version__}"
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,24 @@ class ReleaseManifest:
     changelog: str
 
 
+@dataclass(frozen=True)
+class CatalogAsset:
+    id: str
+    name: str
+    category: str
+    description: str
+    version: str
+    release_tag: str
+    asset_name: str
+    download_url: str
+    sha256: str
+    size_bytes: int
+    sim_compatibility: list[str] = field(default_factory=lambda: ["msfs2020", "msfs2024"])
+    cells: list[str] = field(default_factory=list)
+    locations: list[str] = field(default_factory=list)
+    default_selected: bool = True
+
+
 class NoReleaseError(RuntimeError):
     """Raised when no published GitHub release exists yet."""
 
@@ -38,6 +57,7 @@ def _http_get_json(url: str, timeout: float = 20.0) -> Any:
         headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": USER_AGENT,
+            "Cache-Control": "no-cache",
         },
     )
     try:
@@ -88,6 +108,71 @@ def fetch_latest_scenery_manifest(repo: str = SCENERY_REPO, timeout: float = 20.
         sim_compatibility=["msfs2020", "msfs2024"],
         changelog=str(release.get("body", "")),
     )
+
+
+def parse_catalog_payload(payload: dict[str, Any]) -> list[CatalogAsset]:
+    """Parse raw catalog.json dictionary into a list of CatalogAsset records."""
+    out: list[CatalogAsset] = []
+    for raw in payload.get("assets", []):
+        out.append(
+            CatalogAsset(
+                id=str(raw["id"]),
+                name=str(raw["name"]),
+                category=str(raw.get("category", "Scenery")),
+                description=str(raw.get("description", "")),
+                version=str(raw["version"]).lstrip("v"),
+                release_tag=str(raw.get("release_tag", f"v{str(raw['version']).lstrip('v')}")),
+                asset_name=str(raw.get("asset_name", Path(str(raw["download_url"])).name)),
+                download_url=str(raw["download_url"]),
+                sha256=str(raw.get("sha256", "")).lower(),
+                size_bytes=int(raw.get("size_bytes", 0)),
+                sim_compatibility=list(raw.get("sim_compatibility", ["msfs2020", "msfs2024"])),
+                cells=list(raw.get("cells", [])),
+                locations=list(raw.get("locations", [])),
+                default_selected=bool(raw.get("default_selected", True)),
+            )
+        )
+    return out
+
+
+def fetch_asset_catalog(
+    catalog_url: str = CATALOG_URL,
+    repo: str = SCENERY_REPO,
+    timeout: float = 20.0,
+) -> list[CatalogAsset]:
+    """
+    Dynamically fetch the available scenery assets catalog from GitHub.
+    Falls back to the latest GitHub Release manifest if catalog.json is unavailable.
+    """
+    sep = "&" if "?" in catalog_url else "?"
+    busted_url = f"{catalog_url}{sep}t={int(time.time())}"
+    try:
+        raw = _http_get_json(busted_url, timeout=timeout)
+        assets = parse_catalog_payload(raw)
+        if assets:
+            return assets
+    except Exception:
+        pass
+
+    manifest = fetch_latest_scenery_manifest(repo=repo, timeout=timeout)
+    return [
+        CatalogAsset(
+            id="dinidu-scenery-srilanka",
+            name="Sri Lanka Core Scenery Pack",
+            category="Core Scenery",
+            description=manifest.changelog or "Detailed Sri Lanka scenery for MSFS 2020 & MSFS 2024.",
+            version=manifest.version,
+            release_tag=f"v{manifest.version}",
+            asset_name=manifest.asset_name,
+            download_url=manifest.download_url,
+            sha256=manifest.sha256,
+            size_bytes=manifest.size_bytes,
+            sim_compatibility=manifest.sim_compatibility,
+            cells=[],
+            locations=[],
+            default_selected=True,
+        )
+    ]
 
 
 def fetch_latest_updater_tag(repo: str = UPDATER_REPO, timeout: float = 10.0) -> str | None:
